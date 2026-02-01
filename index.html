@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TikTok Games - Chest Hunter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #000;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        .app-container {
+            width: 100%;
+            height: 100%;
+            max-width: 450px;
+            margin: 0 auto;
+            position: relative;
+            background: linear-gradient(180deg, #a5f3fc 0%, #e879f9 100%);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Шапка приложения */
+        .header {
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            z-index: 10;
+        }
+
+        .live-badge {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .live-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            background: #ff0050;
+            border-radius: 50%;
+        }
+
+        /* Игровая арена */
+        .game-stage {
+            flex-grow: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Сундук */
+        #chest {
+            position: absolute;
+            top: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: auto;
+            z-index: 5;
+            transition: left 0.5s ease-out; /* Плавное перемещение в центр при попадании */
+        }
+
+        /* Композиция коинов */
+        #coins-layout {
+            position: absolute;
+            top: 40px; 
+            left: 50%;
+            transform: translateX(-50%) scale(0);
+            width: 240px;
+            z-index: 7;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275), left 0.5s ease-out;
+            pointer-events: none;
+        }
+
+        /* Табличка выигрыша */
+        #win-image-display {
+            position: absolute;
+            top: 240px; 
+            left: 50%;
+            transform: translateX(-50%) scale(0);
+            width: 220px;
+            z-index: 20;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275), left 0.5s ease-out;
+            pointer-events: none;
+        }
+
+        /* Пушка */
+        #cannon {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            cursor: pointer;
+            z-index: 6;
+            transition: transform 0.1s;
+        }
+
+        /* Снаряд */
+        .projectile {
+            position: absolute;
+            width: 15px;
+            height: 40px;
+            background: #111;
+            border-radius: 10px;
+            z-index: 4;
+        }
+
+        /* Модальные окна */
+        .modal-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.6);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            width: 100%;
+            max-width: 320px;
+            border-radius: 20px;
+            padding: 30px 20px;
+            text-align: center;
+            animation: popUp 0.3s ease-out;
+        }
+
+        @keyframes popUp {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #eee;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-size: 16px;
+            outline: none;
+        }
+
+        .modal-button {
+            background: #fe2c55;
+            color: white;
+            font-weight: bold;
+            padding: 12px 30px;
+            border-radius: 10px;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        /* Нижнее меню */
+        .footer {
+            height: 60px;
+            background: black;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        .nav-item {
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 10px;
+            opacity: 0.7;
+        }
+
+        .nav-item.active { opacity: 1; }
+
+        .plus-btn {
+            width: 45px;
+            height: 30px;
+            background: linear-gradient(to right, #25f4ee 10%, #fe2c55 90%);
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .plus-btn::after {
+            content: '+';
+            color: black;
+            background: white;
+            width: 33px;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 6px;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ff0050;
+            color: white;
+            font-size: 9px;
+            padding: 1px 4px;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Шапка -->
+        <div class="header">
+            <div class="live-badge">LIVE</div>
+            <div class="font-bold text-lg">TikTok games 💖</div>
+            <div class="w-6 h-6">
+                <svg fill="currentColor" viewBox="0 0 24 24"><path d="M11 2a9 9 0 016.32 15.4l4.39 4.38a1 1 0 01-1.42 1.42l-4.38-4.4A9 9 0 1111 2zm0 2a7 7 0 100 14 7 7 0 000-14z"/></svg>
+            </div>
+        </div>
+
+        <!-- Игровая зона -->
+        <div class="game-stage" id="stage">
+            <!-- Слой коинов -->
+            <img id="coins-layout" src="https://i.ibb.co/KzxBDQHd/photo-output.png" alt="Coins">
+
+            <!-- Сундук -->
+            <img id="chest" src="https://i.ibb.co/5g3Z0JmD/photo-output.png" alt="Chest">
+            
+            <!-- Табличка выигрыша -->
+            <img id="win-image-display" src="https://i.ibb.co/0RNBvdTq/photo-output.png" alt="Win">
+
+            <!-- Пушка -->
+            <img id="cannon" src="https://i.ibb.co/zWSqQKW9/photo-output.png" alt="Cannon">
+        </div>
+
+        <!-- Окно ввода ника -->
+        <div id="nick-modal" class="modal-overlay">
+            <div class="modal-content">
+                <h2 class="text-xl font-bold">Claim your coins</h2>
+                <p class="text-gray-500 text-sm mt-2">Enter your TikTok username to receive rewards</p>
+                <input type="text" id="tiktok-nick" class="modal-input" placeholder="@username" />
+                <button id="submit-btn" class="modal-button">RECEIVE</button>
+            </div>
+        </div>
+
+        <!-- Окно успеха -->
+        <div id="success-modal" class="modal-overlay">
+            <div class="modal-content">
+                <div class="text-green-500 text-5xl mb-4">✓</div>
+                <h2 class="text-xl font-bold">Success!</h2>
+                <p class="text-gray-600 mt-2">The coins are already on your account.</p>
+                <button onclick="location.reload()" class="modal-button mt-6">PLAY AGAIN</button>
+            </div>
+        </div>
+
+        <!-- Нижнее меню -->
+        <div class="footer">
+            <div class="nav-item active">
+                <svg class="w-6 h-6 mb-1" fill="currentColor" viewBox="0 0 24 24"><path d="M21 11.5a1 1 0 01-.58.91l-8 4a1 1 0 01-.84 0l-8-4A1 1 0 013 11.5v-6a1 1 0 01.58-.91l8-4a1 1 0 01.84 0l8 4a1 1 0 01.58.91v6z"/></svg>
+                <span>Home</span>
+            </div>
+            <div class="nav-item">
+                <svg class="w-6 h-6 mb-1" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2a5 5 0 105 5 5 5 0 00-5-5zm0 2a3 3 0 11-3 3 3 3 0 013-3zm9 15.5V21h-2v-1.5a2.5 2.5 0 00-2.5-2.5h-9a2.5 2.5 0 00-2.5 2.5V21H3v-1.5A4.5 4.5 0 017.5 15h9a4.5 4.5 0 014.5 4.5z"/></svg>
+                <span>Friends</span>
+            </div>
+            <div class="plus-btn"></div>
+            <div class="nav-item" style="position: relative;">
+                <svg class="w-6 h-6 mb-1" fill="currentColor" viewBox="0 0 24 24"><path d="M4 4h16v12H4V4zm2 2v8h12V6H6zm3 3h6v2H9V9z"/></svg>
+                <span>Inbox</span>
+                <span class="notification-badge">32</span>
+            </div>
+            <div class="nav-item">
+                <svg class="w-6 h-6 mb-1" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2a5 5 0 105 5 5 5 0 00-5-5zm0 2a3 3 0 11-3 3 3 3 0 013-3zM4.5 15h15a3 3 0 013 3v3h-2v-3a1 1 0 00-1-1h-15a1 1 0 00-1 1v3h-2v-3a3 3 0 013-3z"/></svg>
+                <span>Profile</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const stage = document.getElementById('stage');
+        const chest = document.getElementById('chest');
+        const coinsLayout = document.getElementById('coins-layout');
+        const winImageDisplay = document.getElementById('win-image-display');
+        const cannon = document.getElementById('cannon');
+        const nickModal = document.getElementById('nick-modal');
+        const successModal = document.getElementById('success-modal');
+        const submitBtn = document.getElementById('submit-btn');
+        
+        let chestX = 50;
+        let chestDirection = 1;
+        let chestSpeed = 2.5; 
+        let gameActive = true;
+        let shooting = false;
+
+        const URL_CHEST_CLOSED = 'https://i.ibb.co/5g3Z0JmD/photo-output.png';
+        const URL_CHEST_OPEN = 'https://i.ibb.co/xtJzZY7t/photo-output.png';
+
+        function update() {
+            if (!gameActive) return;
+
+            chestX += chestDirection * chestSpeed;
+            
+            // Расширенная амплитуда: от 5% до 95%
+            if (chestX > 95) {
+                chestX = 95;
+                chestDirection = -1;
+            } else if (chestX < 5) {
+                chestX = 5;
+                chestDirection = 1;
+            }
+
+            chest.style.left = chestX + '%';
+            coinsLayout.style.left = chestX + '%';
+            winImageDisplay.style.left = chestX + '%';
+
+            requestAnimationFrame(update);
+        }
+
+        cannon.addEventListener('click', () => {
+            if (!gameActive || shooting) return;
+            shoot();
+        });
+
+        function shoot() {
+            shooting = true;
+            const projectile = document.createElement('div');
+            projectile.className = 'projectile';
+            
+            const cannonRect = cannon.getBoundingClientRect();
+            const stageRect = stage.getBoundingClientRect();
+            
+            const startX = cannonRect.left + cannonRect.width / 2 - 7 - stageRect.left;
+            const startY = cannonRect.top - stageRect.top;
+            
+            projectile.style.left = startX + 'px';
+            projectile.style.top = startY + 'px';
+            stage.appendChild(projectile);
+
+            let posY = startY;
+            const flightInterval = setInterval(() => {
+                posY -= 18;
+                projectile.style.top = posY + 'px';
+
+                const projRect = projectile.getBoundingClientRect();
+                const targetRect = chest.getBoundingClientRect();
+
+                if (
+                    projRect.top < targetRect.bottom &&
+                    projRect.bottom > targetRect.top &&
+                    projRect.left < targetRect.right &&
+                    projRect.right > targetRect.left
+                ) {
+                    clearInterval(flightInterval);
+                    projectile.remove();
+                    handleHit();
+                }
+
+                if (posY < -100) {
+                    clearInterval(flightInterval);
+                    projectile.remove();
+                    shooting = false;
+                }
+            }, 16);
+        }
+
+        function handleHit() {
+            gameActive = false;
+            shooting = false;
+            
+            // Плавное перемещение в центр экрана
+            chest.style.left = '50%';
+            coinsLayout.style.left = '50%';
+            winImageDisplay.style.left = '50%';
+
+            chest.src = URL_CHEST_OPEN;
+            coinsLayout.style.transform = 'translateX(-50%) scale(1)';
+            winImageDisplay.style.transform = 'translateX(-50%) scale(1)';
+
+            setTimeout(() => {
+                nickModal.style.display = 'flex';
+            }, 3000);
+        }
+
+        submitBtn.addEventListener('click', () => {
+            const nick = document.getElementById('tiktok-nick').value;
+            if (nick.trim().length < 2) return;
+
+            nickModal.style.display = 'none';
+            successModal.style.display = 'flex';
+        });
+
+        window.onload = () => {
+            update();
+        };
+    </script>
+</body>
+</html>
